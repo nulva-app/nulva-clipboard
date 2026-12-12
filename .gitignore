@@ -1,0 +1,22 @@
+# macOS & build artifacts
+.DS_Store
+*.app/
+*.dmg
+*.sha256
+dist/
+.build/
+build/
+*.bundle
+
+# Secrets & signing materials (never commit)
+*.p12
+*.cer
+*.key
+*.pem
+.env
+.env.*
+
+# Internal audit & legacy private notes (keep out of public history)
+АУДИТ_ОТЧЕТ.md
+АУДИТ_ОТЧЕТ_V2.md
+ИНСТРУКЦИЯ.md

@@ -40,7 +40,7 @@ Prefer compiling locally? You can build from source in under a minute with Xcode
 ## Checksum Verification (SHA-256)
 
 ```text
-DMG_SHA256  Nulva-Clipboard-0.9.1-beta.dmg
+de9eeffd2da3409b7b3bfe6f53063d6a8a91d4a6e29c3887815a33ad15605b72  Nulva-Clipboard-0.9.1-beta.dmg
 ```
 
 Verify in Terminal after downloading:
@@ -49,7 +49,7 @@ Verify in Terminal after downloading:
 shasum -a 256 Nulva-Clipboard-0.9.1-beta.dmg
 ```
 
-Confirm the output hash matches `DMG_SHA256` exactly.
+Confirm the output hash matches `de9eeffd2da3409b7b3bfe6f53063d6a8a91d4a6e29c3887815a33ad15605b72` exactly.
 
 ---
 

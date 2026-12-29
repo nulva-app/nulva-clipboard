@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.9.1 beta] - RELEASE_DATE
+## [0.9.1 beta] - 2026-12-30
 
 ### Added
 - **Hide contents:** the eye button in the header (also in the settings menu) replaces the text, links, pictures and file names of every row with dots. All rows are closed when the window opens, after a search and after a change of tab. A row opens only while you point at it with a moved pointer, or after you reach it with the arrow keys. Off by default.

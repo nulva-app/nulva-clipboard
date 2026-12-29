@@ -17,6 +17,7 @@ VERSION_ARG=""
 OUT_DIR="dist"
 REBUILD=0
 SKIP_FINDER_LAYOUT=0
+LAYOUT_FROM=""
 
 usage() {
   cat <<'EOF'
@@ -29,6 +30,7 @@ Options:
   --out-dir <dir>       Output directory for .dmg and .sha256 (default: dist).
   --rebuild             Force running ./scripts/build.sh to build a fresh Nulva Clipboard.app.
   --no-finder-layout    Skip Finder AppleScript styling (headless/CI fallback).
+  --layout-from <dmg>   Take the window layout from an earlier release image instead of asking Finder.
   -h, --help            Show this help message.
 EOF
 }
@@ -69,6 +71,11 @@ while [[ $# -gt 0 ]]; do
     --no-finder-layout)
       SKIP_FINDER_LAYOUT=1
       shift
+      ;;
+    --layout-from)
+      [[ $# -ge 2 && -f "$2" ]] || { echo "Error: --layout-from requires an existing .dmg" >&2; exit 2; }
+      LAYOUT_FROM="${2:A}"
+      shift 2
       ;;
     -h|--help)
       usage
@@ -187,20 +194,33 @@ cp "$BG_TIFF" "$STAGING_DIR/.background/background.tiff"
 
 RW_DMG="$WORK_DIR/rw.dmg"
 echo "4/6 Создание временного UDRW-образа и настройка окна Finder (660x400 Retina)..."
-hdiutil create \
-  -volname "$VOLUME_NAME" \
-  -srcfolder "$STAGING_DIR" \
-  -fs HFS+ \
-  -fsargs "-c c=64,a=16,e=16" \
-  -format UDRW \
-  -ov \
-  "$RW_DMG" >/dev/null
+if [[ -n "$LAYOUT_FROM" ]]; then
+  # The same volume keeps the saved window: its background picture is found by file number, not only by name.
+  hdiutil convert "$LAYOUT_FROM" -format UDRW -o "$RW_DMG" >/dev/null
+  APP_MB="$(du -sm "$APP_PATH" | awk '{print $1}')"
+  hdiutil resize -size "$(( APP_MB * 2 + 12 ))m" "$RW_DMG"
+else
+  hdiutil create \
+    -volname "$VOLUME_NAME" \
+    -srcfolder "$STAGING_DIR" \
+    -fs HFS+ \
+    -fsargs "-c c=64,a=16,e=16" \
+    -format UDRW \
+    -ov \
+    "$RW_DMG" >/dev/null
+fi
 
 ATTACH_OUT="$(hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG")"
 MOUNT_POINT="$(printf '%s\n' "$ATTACH_OUT" | awk -F'\t' '/\/Volumes\// {print $NF; exit}')"
 [[ -n "$MOUNT_POINT" && -d "$MOUNT_POINT" ]] || { echo "Error: failed to mount UDRW image" >&2; exit 1; }
 
-if [[ "$SKIP_FINDER_LAYOUT" -eq 0 ]]; then
+if [[ -n "$LAYOUT_FROM" ]]; then
+  ditto "$APP_PATH" "$MOUNT_POINT/$APP_NAME"
+  # A file left over from the earlier version would break the signature, so this check is enough.
+  codesign --verify --deep --strict "$MOUNT_POINT/$APP_NAME"
+  cmp "$BG_TIFF" "$MOUNT_POINT/.background/background.tiff"
+  echo "    Оформление окна взято из $(basename "$LAYOUT_FROM")."
+elif [[ "$SKIP_FINDER_LAYOUT" -eq 0 ]]; then
   BG_FILE_POSIX="$MOUNT_POINT/.background/background.tiff"
   if osascript <<EOF
 tell application "Finder"

@@ -1,6 +1,6 @@
 # Nulva Clipboard — Private Clipboard History for Mac
 
-> **Status: Open Beta (`0.9.1 beta`)**
+> **Status: Open Beta (`0.9.2 beta`)**
 > Prebuilt DMG for **Apple silicon (`arm64`)** Macs, signed with Hardened Runtime (ad-hoc, not yet Apple Developer ID notarized; version `1.0.0` is reserved for the Apple-notarized release). Ideal for macOS users who want a transparent, strictly offline clipboard manager and are comfortable approving a one-time Gatekeeper prompt or compiling from source.
 
 [Русская версия (README.ru.md)](README.ru.md) · [Privacy Policy](PRIVACY.md) · [Build from Source](docs/BUILD.md) · [Architecture](docs/ARCHITECTURE.md)
@@ -8,7 +8,7 @@
 Nulva Clipboard is a lightweight native macOS menu bar clipboard manager (Swift, AppKit + SwiftUI) inspired by `Win + V`, built around strict local encryption and automatic secret filtering.
 
 - **Interface languages:** English and Russian (`en`, `ru`).
-- **System requirements:** macOS 14 Sonoma or newer — prebuilt DMG supports **Apple silicon (M-series / `arm64`)**; Intel Macs can compile from source via `./scripts/build.sh`.
+- **System requirements:** built for macOS 14 Sonoma or newer, opened and checked on macOS 27 (if it does not open on your version, please [open an issue](https://github.com/nulva-app/nulva-clipboard/issues)) — prebuilt DMG supports **Apple silicon (M-series / `arm64`)**; Intel Macs can compile from source via `./scripts/build.sh`.
 - **Network footprint (Open Beta):** **Zero network requests**, zero telemetry, zero analytics, zero ads, zero cloud sync.
 
 ---
@@ -17,7 +17,7 @@ Nulva Clipboard is a lightweight native macOS menu bar clipboard manager (Swift,
 
 macOS Tahoe 26 added basic clipboard history inside Spotlight (`⌘Space → ⌘4`). Nulva Clipboard focuses on daily speed and local privacy controls beyond basic built-in Spotlight history:
 
-| Capability | Nulva Clipboard (`0.9.1 beta`) | macOS 26 Spotlight History |
+| Capability | Nulva Clipboard (`0.9.2 beta`) | macOS 26 Spotlight History |
 | --- | --- | --- |
 | Instant trigger near cursor | `⌃V` (customizable: `⌃⇧V`, `⌘⇧V`) | `⌘Space` then `⌘4` inside Spotlight |
 | Pin items forever | Yes (protected from Clear & delete confirm) | Not documented separately |
@@ -41,10 +41,10 @@ macOS Tahoe 26 added basic clipboard history inside Spotlight (`⌘Space → ⌘
 
 ### Option 1: GitHub Releases (DMG)
 
-1. Download the latest `0.9.1 beta` DMG from [GitHub Releases](https://github.com/nulva-app/nulva-clipboard/releases).
+1. Download the latest `0.9.2 beta` DMG from [GitHub Releases](https://github.com/nulva-app/nulva-clipboard/releases).
 2. Verify the SHA-256 checksum listed in the release notes:
    ```zsh
-   shasum -a 256 Nulva-Clipboard-0.9.1-beta.dmg
+   shasum -a 256 Nulva-Clipboard-0.9.2-beta.dmg
    ```
 3. Open the DMG and drag the app into `/Applications`.
 

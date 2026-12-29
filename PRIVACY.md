@@ -4,7 +4,7 @@
 **Website:** [https://getnulva.com/mac-clipboard](https://getnulva.com/mac-clipboard)
 **Bundle ID:** `com.getnulva.clipboard`
 **Contact:** `hello@plainkitstudio.com`
-**Effective for:** Nulva Clipboard `0.9.1 beta` (Open Beta)
+**Effective for:** Nulva Clipboard `0.9.2 beta` (Open Beta)
 
 Nulva Clipboard is designed so that everything you copy stays strictly on your Mac.
 
@@ -70,7 +70,7 @@ Nulva Clipboard automatically skips capturing clipboard items when:
 
 ## 4. Network Access
 
-- **Open Beta (`0.9.1 beta`):** Nulva Clipboard makes **zero network requests**. There is no analytics SDK, no crash telemetry, no advertising, and no cloud sync.
+- **Open Beta (`0.9.2 beta`):** Nulva Clipboard makes **zero network requests**. There is no analytics SDK, no crash telemetry, no advertising, and no cloud sync.
 - **Future auto-update support:** If signed auto-updates (such as Sparkle with EdDSA verification) are added in a future release, the **only** network request will be fetching the static release appcast feed over HTTPS (with system profile reporting disabled). This policy will be updated before any network code ships.
 
 ---

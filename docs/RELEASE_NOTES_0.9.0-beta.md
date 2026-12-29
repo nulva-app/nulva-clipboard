@@ -1,10 +1,10 @@
 # Nulva Clipboard `v0.9.0-beta` (Open Beta)
 
-> **Open Beta Notice:** This pre-release DMG is built for **Apple silicon (M-series / arm64) Macs only** on **macOS 14 Sonoma or newer** (Intel Macs are not supported in the beta binary; you can still compile from source on Intel). The beta DMG is **ad-hoc signed** (not Apple Developer ID notarized), so macOS Gatekeeper asks for a one-time manual approval on first launch. Version **`1.0.0`** is reserved for the Apple-signed and notarized release.
+> **Open Beta Notice:** This pre-release DMG is built for **Apple silicon (M-series / arm64) Macs only** on **macOS 26 Tahoe or newer** (Intel Macs are not supported in the beta binary; you can still compile from source on Intel). The beta DMG is **ad-hoc signed** (not Apple Developer ID notarized), so macOS Gatekeeper asks for a one-time manual approval on first launch. Version **`1.0.0`** is reserved for the Apple-signed and notarized release.
 
 Nulva Clipboard is a lightweight native macOS menu bar clipboard manager (Swift, AppKit + SwiftUI) built for strict local-only privacy, automatic secret filtering, and fast keyboard workflows.
 
-- **System requirements:** Apple silicon (M-series / arm64) only, macOS 14 Sonoma or newer.
+- **System requirements:** Apple silicon (M-series / arm64) only, macOS 26 Tahoe or newer. (Corrected on December 30, 2026: these notes used to say macOS 14, but this file was built for macOS 26. Version 0.9.2 is built for macOS 14.)
 - **Network activity:** **0 network code & 0 background requests** — the app contains no `URLSession`, `NWConnection`, `CFNetwork`, or socket calls (zero telemetry, zero analytics, zero ads, zero cloud sync). The only outbound handoff is opening a copied URL in your default browser if you explicitly click **Open Link** in a card's context menu (plus local `x-apple.systempreferences` deep links during permissions setup).
 - **Interface languages:** English and Russian (`en`, `ru`).
 - **Bundle ID:** `com.getnulva.clipboard` · **App version:** `0.9.0` (build `1`).

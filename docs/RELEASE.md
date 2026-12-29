@@ -86,7 +86,9 @@ Maintainer checklist for publishing **Nulva Clipboard** releases under `nulva-ap
    ```zsh
    shasum -a 256 Nulva-Clipboard-<version>.dmg
    ```
-3. Test clean-install launch on macOS 15 and macOS 26 following the exact instructions in `README.md` and `https://getnulva.com/mac-clipboard`.
+3. **Open the app from the finished DMG before you publish it.** Copy it to **Applications**, follow the exact instructions in `README.md` and `https://getnulva.com/mac-clipboard`, and write down the macOS version. Passing tests do not prove that the app opens: macOS checks the required version only for app bundles.
+   - `scripts/build_dmg.sh` stops when the version inside the program differs from `LSMinimumSystemVersion`.
+   - In the README and the release notes, name only the macOS versions on which this build was opened.
 4. Verify zero unexpected network connections using a local network monitor.
 
 ---

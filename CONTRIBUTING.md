@@ -17,7 +17,7 @@ Always run the isolated test suite before opening a pull request:
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-swiftc -O -swift-version 5 -module-cache-path "$TMP_DIR/cache" \
+swiftc -target "$(uname -m)-apple-macosx14.0" -O -swift-version 5 -module-cache-path "$TMP_DIR/cache" \
   -framework AppKit -framework SwiftUI -framework Carbon \
   -framework ApplicationServices -framework ServiceManagement \
   -framework Security -framework ImageIO -framework UniformTypeIdentifiers \
@@ -57,7 +57,7 @@ To propose fixes to EN/RU copy or contribute a new language after `1.0.0`:
 
 ## Pull Request Checklist
 
-- [ ] Built cleanly with `swiftc -O -swift-version 5` across all files in `Sources/`.
+- [ ] Built cleanly with `./scripts/build.sh` (it sets `-target` and checks the macOS version inside the program).
 - [ ] All checks in `Tests/RunTests.swift` pass with zero failures.
 - [ ] New regression test added for any bug fix or privacy filter change.
 - [ ] No new dependencies, no network calls, and no secrets or personal paths introduced.

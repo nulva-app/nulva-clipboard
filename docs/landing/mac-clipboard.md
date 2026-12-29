@@ -12,9 +12,9 @@ description: "Free, open-source (MIT) macOS clipboard manager with AES-256-GCM l
 
 **Private, encrypted clipboard history and local text tools for macOS — with zero network code.**
 
-`Open Beta v0.9.1` · `MIT License` · `Apple silicon (M1–M4)` · `macOS 14 Sonoma, 15 Sequoia & 26 Tahoe` · `Zero Ads`
+`Open Beta v0.9.2` · `MIT License` · `Apple silicon (M1–M4)` · `macOS 14 Sonoma or newer` · `Zero Ads`
 
-- **[Download DMG on GitHub (`v0.9.1-beta`)](https://github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.1-beta)**
+- **[Download DMG on GitHub (`v0.9.2-beta`)](https://github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.2-beta)**
 - **[View Source Code (MIT)](https://github.com/nulva-app/nulva-clipboard)**
 - **[Privacy Policy](https://github.com/nulva-app/nulva-clipboard/blob/main/PRIVACY.md)**
 
@@ -55,7 +55,7 @@ Your clipboard sees almost everything you work on. Nulva Clipboard is engineered
 | Requirement | Details |
 | --- | --- |
 | **Processor** | **Apple silicon** (`arm64` — M1, M2, M3, M4 series) for the prebuilt DMG. Intel (`x86_64`) Macs can compile from source in under a minute. |
-| **Operating System** | **macOS 14.0 Sonoma** or newer (tested on macOS 15 Sequoia and macOS 26 Tahoe). |
+| **Operating System** | Built for **macOS 14 Sonoma** or newer; opened and checked on macOS 27. |
 | **Languages** | English and Russian (`en`, `ru`). |
 | **Disk & Memory** | ~2 MB download; zero background daemons outside the menu bar app. |
 
@@ -63,9 +63,9 @@ Your clipboard sees almost everything you work on. Nulva Clipboard is engineered
 
 ## First Launch on macOS 15 & macOS 26 (Open Beta)
 
-Because the `0.9.1 beta` DMG is **not yet signed with a paid Apple Developer ID certificate** (version `1.0.0` is reserved for the Apple-notarized release), macOS Gatekeeper requires a one-time approval in System Settings. On macOS 15 Sequoia and macOS 26 Tahoe, Finder's old *Right-click → Open* shortcut no longer bypasses this check:
+Because the `0.9.2 beta` DMG is **not yet signed with a paid Apple Developer ID certificate** (version `1.0.0` is reserved for the Apple-notarized release), macOS Gatekeeper requires a one-time approval in System Settings. On macOS 15 Sequoia and macOS 26 Tahoe, Finder's old *Right-click → Open* shortcut no longer bypasses this check:
 
-1. Download `Nulva-Clipboard-0.9.1-beta.dmg`, open it, and drag **Nulva Clipboard.app** into **Applications**.
+1. Download `Nulva-Clipboard-0.9.2-beta.dmg`, open it, and drag **Nulva Clipboard.app** into **Applications**.
 2. Double-click **Nulva Clipboard** in **Applications**. When macOS displays *"Apple could not verify…"*, click **Done** (do **not** click *Move to Trash*).
 3. Open **System Settings → Privacy & Security**, scroll down to **Security**, and click **Open Anyway** next to **Nulva Clipboard**.
 4. Confirm **Open Anyway** and authenticate with Touch ID or your Mac password.
@@ -79,10 +79,10 @@ Prefer compiling the binary yourself? Clone the repository and run `./scripts/bu
 
 ## Verify Your Download (SHA-256)
 
-Every release on [GitHub Releases](https://github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.1-beta) includes a `.sha256` checksum file. After downloading, verify in Terminal:
+Every release on [GitHub Releases](https://github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.2-beta) includes a `.sha256` checksum file. After downloading, verify in Terminal:
 
 ```zsh
-shasum -a 256 -c Nulva-Clipboard-0.9.1-beta.dmg.sha256
+shasum -a 256 -c Nulva-Clipboard-0.9.2-beta.dmg.sha256
 ```
 
 ---
@@ -92,5 +92,5 @@ shasum -a 256 -c Nulva-Clipboard-0.9.1-beta.dmg.sha256
 Nulva Clipboard is free and open-source software released under the **[MIT License](https://github.com/nulva-app/nulva-clipboard/blob/main/LICENSE)** by **Plainkit Studio** (makers of [Nulva](https://getnulva.com)).
 
 - **GitHub Repository:** [github.com/nulva-app/nulva-clipboard](https://github.com/nulva-app/nulva-clipboard)
-- **Latest Beta Release:** [github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.1-beta](https://github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.1-beta)
+- **Latest Beta Release:** [github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.2-beta](https://github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.2-beta)
 - **Security & Contact:** `hello@plainkitstudio.com`

@@ -21,7 +21,7 @@ Run the bundled build script from the repository root:
 What `scripts/build.sh` does:
 1. Lints `Resources/Info.plist` and `Resources/{en,ru}.lproj/InfoPlist.strings` via `plutil`.
 2. Generates `Resources/AppIcon.icns` via `scripts/make_icon.swift`.
-3. Compiles all Swift sources under `Sources/` with `-O -swift-version 5` into `Nulva Clipboard.app` (`CFBundleIdentifier = com.getnulva.clipboard`).
+3. Compiles all Swift sources under `Sources/` with `-O -swift-version 5` into `Nulva Clipboard.app` (`CFBundleIdentifier = com.getnulva.clipboard`) for the macOS version in `LSMinimumSystemVersion`, and checks that the program really asks for that version (`scripts/check_min_macos.sh`).
 4. Signs the binary and bundle with `--options runtime` (Hardened Runtime).
 5. Compiles and runs `Tests/RunTests.swift` inside an isolated temporary directory in `/tmp` (never touching your live system clipboard).
 
@@ -45,14 +45,14 @@ To avoid permission resets during local development or private builds, create a 
 
 ## Compiling & Running Tests Only (Without Modifying the `.app` Bundle)
 
-To verify compilation and tests in an isolated `/tmp` directory without touching any app bundle in the workspace:
+To verify compilation and tests in an isolated `/tmp` directory without touching any app bundle in the workspace. Keep `-target`: without it `swiftc` builds for its own default system, and the app may not open on your macOS.
 
 ```zsh
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 # 1. Verify full app compilation
-swiftc -O -swift-version 5 -module-cache-path "$TMP_DIR/cache" \
+swiftc -target "$(uname -m)-apple-macosx14.0" -O -swift-version 5 -module-cache-path "$TMP_DIR/cache" \
   -framework AppKit -framework SwiftUI -framework Carbon \
   -framework ApplicationServices -framework ServiceManagement \
   -framework Security -framework ImageIO -framework UniformTypeIdentifiers \
@@ -66,7 +66,7 @@ swiftc -O -swift-version 5 -module-cache-path "$TMP_DIR/cache" \
   -o "$TMP_DIR/NulvaClipboard"
 
 # 2. Build and run isolated regression tests
-swiftc -O -swift-version 5 -module-cache-path "$TMP_DIR/cache" \
+swiftc -target "$(uname -m)-apple-macosx14.0" -O -swift-version 5 -module-cache-path "$TMP_DIR/cache" \
   -framework AppKit -framework SwiftUI -framework Carbon \
   -framework ApplicationServices -framework ServiceManagement \
   -framework Security -framework ImageIO -framework UniformTypeIdentifiers \

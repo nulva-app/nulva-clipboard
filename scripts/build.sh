@@ -10,13 +10,17 @@ BUILD_CACHE="$TMP_BUILD_DIR/module-cache"
 mkdir -p "$BUILD_CACHE"
 mkdir -p Resources
 
+# The oldest macOS the app is built for is written once, in Info.plist.
+MIN_MACOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' Resources/Info.plist)"
+TARGET="$(uname -m)-apple-macosx${MIN_MACOS}"
+
 echo "1/5 Проверка манифеста и локализаций..."
 plutil -lint Resources/Info.plist
 plutil -lint Resources/ru.lproj/InfoPlist.strings
 plutil -lint Resources/en.lproj/InfoPlist.strings
 
 echo "2/5 Генерация иконки..."
-swiftc -swift-version 5 -module-cache-path "$BUILD_CACHE" \
+swiftc -target "$TARGET" -swift-version 5 -module-cache-path "$BUILD_CACHE" \
   scripts/make_icon.swift -o "$TMP_BUILD_DIR/make_clip_icon"
 "$TMP_BUILD_DIR/make_clip_icon" Resources/AppIcon.icns
 
@@ -31,7 +35,7 @@ cp Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 cp Resources/ru.lproj/InfoPlist.strings "$APP_BUNDLE/Contents/Resources/ru.lproj/InfoPlist.strings"
 cp Resources/en.lproj/InfoPlist.strings "$APP_BUNDLE/Contents/Resources/en.lproj/InfoPlist.strings"
 
-swiftc -O -swift-version 5 -module-cache-path "$BUILD_CACHE" \
+swiftc -target "$TARGET" -O -swift-version 5 -module-cache-path "$BUILD_CACHE" \
   -framework AppKit \
   -framework SwiftUI \
   -framework Carbon \
@@ -58,6 +62,7 @@ swiftc -O -swift-version 5 -module-cache-path "$BUILD_CACHE" \
   Sources/OnboardingWindow.swift \
   Sources/AppDelegate.swift \
   -o "$APP_BUNDLE/Contents/MacOS/$EXECUTABLE_NAME"
+./scripts/check_min_macos.sh "$APP_BUNDLE"
 
 echo "4/5 Подпись приложения (Hardened Runtime)..."
 SIGN_ID="-"
@@ -73,7 +78,7 @@ codesign --force --options runtime --sign "$SIGN_ID" "$APP_BUNDLE"
 codesign --verify --strict --verbose=2 "$APP_BUNDLE"
 
 echo "5/5 Запуск расширенных и стресс-тестов (изолированно в /tmp)..."
-swiftc -O -swift-version 5 -module-cache-path "$BUILD_CACHE" \
+swiftc -target "$TARGET" -O -swift-version 5 -module-cache-path "$BUILD_CACHE" \
   -framework AppKit \
   -framework SwiftUI \
   -framework Carbon \

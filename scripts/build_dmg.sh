@@ -26,7 +26,7 @@ Usage: ./scripts/build_dmg.sh [options]
 Options:
   --version <ver>       Release version (default: CFBundleShortVersionString from Resources/Info.plist).
                         Versions < 1.0.0 receive a "-beta" filename suffix automatically unless a suffix is already present.
-  --app-path <path>     Path to built "Nulva Clipboard.app" (default: ./Nulva Clipboard.app, else /Applications/Nulva Clipboard.app).
+  --app-path <path>     Path to built "Nulva Clipboard.app" (default: ./Nulva Clipboard.app, built first if it is missing).
   --out-dir <dir>       Output directory for .dmg and .sha256 (default: dist).
   --rebuild             Force running ./scripts/build.sh to build a fresh Nulva Clipboard.app.
   --no-finder-layout    Skip Finder AppleScript styling (headless/CI fallback).
@@ -131,9 +131,6 @@ elif [[ -n "$APP_PATH" ]]; then
 elif [[ -d "$REPO_ROOT/$APP_NAME" ]]; then
   APP_PATH="$REPO_ROOT/$APP_NAME"
   echo "    Используется локальная сборка: $APP_PATH"
-elif [[ -d "/Applications/$APP_NAME" ]]; then
-  APP_PATH="/Applications/$APP_NAME"
-  echo "    Используется установленный пакет: $APP_PATH"
 else
   ./scripts/build.sh
   APP_PATH="$REPO_ROOT/$APP_NAME"
@@ -166,6 +163,7 @@ fi
 
 echo "    CFBundleIdentifier = $ACTUAL_BUNDLE_ID"
 echo "    CFBundleShortVersionString = $ACTUAL_SHORT_VERSION"
+"$SCRIPT_DIR/check_min_macos.sh" "$APP_PATH"
 
 WORK_DIR="$(mktemp -d /tmp/nulva-clipboard-dmg.XXXXXX)"
 MOUNT_POINT=""
@@ -301,6 +299,12 @@ if [[ -f "$VOL_ICON" ]]; then
   if [[ "$SKIP_FINDER_LAYOUT" -eq 0 && ! -f "$VERIFY_MP/.DS_Store" ]]; then
     hdiutil detach "$VERIFY_MP" -quiet 2>/dev/null || true
     echo "Error: final DMG is missing .DS_Store Finder layout" >&2
+    exit 1
+  fi
+  if ! "$SCRIPT_DIR/check_min_macos.sh" "$VERIFY_MP/$APP_NAME" \
+    || ! codesign --verify --deep --strict "$VERIFY_MP/$APP_NAME"; then
+    hdiutil detach "$VERIFY_MP" -quiet 2>/dev/null || true
+    echo "Error: the app inside the final DMG did not pass the checks" >&2
     exit 1
   fi
   hdiutil detach "$VERIFY_MP" -quiet

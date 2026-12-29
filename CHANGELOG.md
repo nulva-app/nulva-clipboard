@@ -6,7 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.9.2 beta] - 2026-12-30
+
+### Fixed
+- **The app opens.** The 0.9.1 file was built for macOS 28 by mistake, so it did not open on any released macOS. The 0.9.0 file needed macOS 26, although our pages said macOS 14. The app is now built for macOS 14 or newer, as promised.
+- The build scripts pass the oldest supported macOS to the compiler and stop if the finished program asks for another version. The disk image is never made from the copy in **Applications**.
+
 ## [0.9.1 beta] - 2026-12-30
+
+Withdrawn: this file does not open on any released macOS. Use 0.9.2.
 
 ### Added
 - **Hide contents:** the eye button in the header (also in the settings menu) replaces the text, links, pictures and file names of every row with dots. All rows are closed when the window opens, after a search and after a change of tab. A row opens only while you point at it with a moved pointer, or after you reach it with the arrow keys. Off by default.

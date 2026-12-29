@@ -9,7 +9,7 @@ labels: bug
 
 ## Environment
 
-- **Nulva Clipboard version:** (e.g. `0.9.1 beta`)
+- **Nulva Clipboard version:** (e.g. `0.9.2 beta`)
 - **macOS version:** (e.g. `macOS 15.4`, `macOS 26.1`)
 - **Mac architecture:** Apple Silicon / Intel
 - **Keyboard layout(s):** (e.g. US English, Russian, Dvorak)

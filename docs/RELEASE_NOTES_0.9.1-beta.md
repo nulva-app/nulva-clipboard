@@ -1,5 +1,7 @@
 # Nulva Clipboard `v0.9.1-beta` (Open Beta)
 
+> **Do not use this file.** It was built for macOS 28 by mistake and does not open on any released macOS. Use [`v0.9.2-beta`](https://github.com/nulva-app/nulva-clipboard/releases/tag/v0.9.2-beta): it has the same features and is built for macOS 14 or newer.
+
 > **Open Beta Notice:** This pre-release DMG is built for **Apple silicon (M-series / arm64) Macs only** on **macOS 14 Sonoma or newer** (Intel Macs are not supported in the beta binary; you can still compile from source on Intel). The beta DMG is **ad-hoc signed** (not Apple Developer ID notarized), so macOS Gatekeeper asks for a one-time manual approval on first launch. Version **`1.0.0`** is reserved for the Apple-signed and notarized release.
 
 Nulva Clipboard is a lightweight native macOS menu bar clipboard manager (Swift, AppKit + SwiftUI) built for strict local-only privacy, automatic secret filtering, and fast keyboard workflows.

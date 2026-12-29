@@ -30,5 +30,5 @@ Instead, email **`hello@plainkitstudio.com`** with:
 
 - Local-only storage encrypted with AES-256-GCM; master key stored in macOS Keychain under `com.getnulva.clipboard.encryption` (`ThisDeviceOnly`).
 - Hardened Runtime enabled on release builds; `0700`/`0600` POSIX permissions; atomic writes with `O_NOFOLLOW`.
-- Zero network requests in `0.9.1 beta`, zero telemetry, zero third-party SDKs.
+- Zero network requests in `0.9.2 beta`, zero telemetry, zero third-party SDKs.
 - Strict input guards against decompression bombs (PNG/JPEG dimension & pixel caps, PDF MediaBox bounds guards) and terminal pastejacking.

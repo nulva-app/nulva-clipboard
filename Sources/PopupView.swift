@@ -227,8 +227,12 @@ struct PopupView: View {
                                     indexBadge: index < 9 ? "⌘\(index + 1)" : nil,
                                     queuePosition: pasteQueue.position(of: item.id),
                                     isSelected: index == nav.selectedIndex,
-                                    isContentHidden: settings.hideContents,
+                                    isContentMasked: nav.isContentMasked(for: item.id, hideContents: settings.hideContents),
+                                    isExternallyHovered: nav.hoveredItemID == item.id && !nav.pointerMoveRequiredForHover,
                                     isConfirmingPinnedDelete: nav.pendingPinnedDeleteItem?.id == item.id,
+                                    onHoverChanged: { hovering in
+                                        nav.setHoveredItem(item.id, isHovering: hovering, pointerLocation: NSEvent.mouseLocation)
+                                    },
                                     onSelect: { plainOnly in
                                         nav.pendingPinnedDeleteItem = nil
                                         nav.isConfirmingClearAll = false
@@ -355,6 +359,9 @@ struct PopupView: View {
 
             Button {
                 settings.hideContents.toggle()
+                if settings.hideContents {
+                    nav.lockRevealStateForListChange(pointerLocation: NSEvent.mouseLocation)
+                }
             } label: {
                 Image(systemName: settings.hideContents ? "eye.slash.fill" : "eye")
                     .font(.system(size: 12.5, weight: .semibold))
@@ -521,6 +528,9 @@ struct PopupView: View {
 
             Button {
                 settings.hideContents.toggle()
+                if settings.hideContents {
+                    nav.lockRevealStateForListChange(pointerLocation: NSEvent.mouseLocation)
+                }
             } label: {
                 if settings.hideContents {
                     Label(L10n.hideContents, systemImage: "checkmark")
@@ -1037,9 +1047,11 @@ struct ClipCardView: View {
     let indexBadge: String?
     let queuePosition: Int?
     let isSelected: Bool
-    let isContentHidden: Bool
+    let isContentMasked: Bool
+    let isExternallyHovered: Bool
     let isConfirmingPinnedDelete: Bool
 
+    let onHoverChanged: (Bool) -> Void
     let onSelect: (Bool) -> Void
     let onCopyOnly: () -> Void
     let onQuickLook: () -> Void
@@ -1059,11 +1071,11 @@ struct ClipCardView: View {
     @State private var isPrimaryFileMissing: Bool = false
 
     private var shouldMaskContent: Bool {
-        ClipContentMasking.shouldMask(
-            hideContents: isContentHidden,
-            isHovered: isHovered,
-            isSelected: isSelected
-        )
+        isContentMasked
+    }
+
+    private var effectiveHovered: Bool {
+        isHovered || isExternallyHovered
     }
 
     var body: some View {
@@ -1128,6 +1140,7 @@ struct ClipCardView: View {
         }
         .onHover { hovering in
             isHovered = hovering
+            onHoverChanged(hovering)
         }
         .contextMenu {
             Button(L10n.ctxPaste) { onSelect(false) }
@@ -1226,7 +1239,7 @@ struct ClipCardView: View {
                         .frame(width: 28, height: 28)
                         .background(
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill((isHovered || item.isPinned) ? p.controlBg : Color.clear)
+                                .fill((effectiveHovered || item.isPinned) ? p.controlBg : Color.clear)
                         )
                         .contentShape(Rectangle())
                 }
@@ -1240,7 +1253,7 @@ struct ClipCardView: View {
                         .frame(width: 28, height: 28)
                         .background(
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(isHovered ? p.controlBg : Color.clear)
+                                .fill(effectiveHovered ? p.controlBg : Color.clear)
                         )
                         .contentShape(Rectangle())
                 }
@@ -1399,47 +1412,51 @@ struct ClipCardView: View {
 
     @ViewBuilder
     private func maskedContentPreview(p: ClipPalette) -> some View {
-        switch item.kind {
-        case .text:
-            Text("•••••• •••••• ••••••")
-                .font(.system(size: 13, weight: .semibold))
-                .tracking(1.5)
-                .foregroundStyle(p.secondaryText)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 2)
-
-        case .image:
-            HStack(spacing: 8) {
-                Image(systemName: "photo")
-                    .font(.system(size: 12))
-                    .foregroundStyle(p.secondaryText)
-                Text("•••••• ••••••")
-                    .font(.system(size: 13, weight: .semibold))
-                    .tracking(1.5)
-                    .foregroundStyle(p.secondaryText)
-            }
-            .frame(maxWidth: 260, minHeight: 46, maxHeight: 46)
-            .background(p.controlBg, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(p.cardBorder, lineWidth: 1)
-            )
-
-        case .files:
-            HStack(alignment: .center, spacing: 8) {
-                Image(systemName: "doc.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(p.secondaryText)
-                    .frame(width: 28, height: 28)
-
-                Text("•••••• ••••••")
+        Group {
+            switch item.kind {
+            case .text:
+                Text("•••••• •••••• ••••••")
                     .font(.system(size: 13, weight: .semibold))
                     .tracking(1.5)
                     .foregroundStyle(p.secondaryText)
                     .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 2)
+
+            case .image:
+                HStack(spacing: 8) {
+                    Image(systemName: "photo")
+                        .font(.system(size: 12))
+                        .foregroundStyle(p.secondaryText)
+                    Text("•••••• ••••••")
+                        .font(.system(size: 13, weight: .semibold))
+                        .tracking(1.5)
+                        .foregroundStyle(p.secondaryText)
+                }
+                .frame(maxWidth: 260, minHeight: 46, maxHeight: 46)
+                .background(p.controlBg, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(p.cardBorder, lineWidth: 1)
+                )
+
+            case .files:
+                HStack(alignment: .center, spacing: 8) {
+                    Image(systemName: "doc.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(p.secondaryText)
+                        .frame(width: 28, height: 28)
+
+                    Text("•••••• ••••••")
+                        .font(.system(size: 13, weight: .semibold))
+                        .tracking(1.5)
+                        .foregroundStyle(p.secondaryText)
+                        .lineLimit(1)
+                }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.hiddenContentVoiceOverLabel)
     }
 
     private func filesPreview(p: ClipPalette) -> some View {
@@ -1483,7 +1500,7 @@ struct ClipCardView: View {
 
     private func cardBackground(p: ClipPalette) -> Color {
         if isSelected { return p.cardSelectedBg }
-        if isHovered { return p.cardHoverBg }
+        if effectiveHovered { return p.cardHoverBg }
         return p.cardBg
     }
 }

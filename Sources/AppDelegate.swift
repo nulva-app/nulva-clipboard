@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: PopupPanel?
     private var onboardingController: OnboardingWindowController?
     private var localKeyMonitor: Any?
+    private var localMouseMoveMonitor: Any?
     private var globalClickMonitor: Any?
     private var panelResignObserver: NSObjectProtocol?
     private var menuBeginObserver: NSObjectProtocol?
@@ -109,6 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onboardingController?.close()
         hotKeyManager.unregister()
         removeGlobalClickMonitor()
+        removeLocalMouseMoveMonitor()
         if let monitor = localKeyMonitor {
             NSEvent.removeMonitor(monitor)
         }
@@ -398,6 +400,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func installLocalMouseMoveMonitor() {
+        removeLocalMouseMoveMonitor()
+        localMouseMoveMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
+            guard let self, let panel = self.panel, panel.isVisible else { return event }
+            self.nav.handlePointerMoved(to: NSEvent.mouseLocation)
+            return event
+        }
+    }
+
+    private func removeLocalMouseMoveMonitor() {
+        if let mon = localMouseMoveMonitor {
+            NSEvent.removeMonitor(mon)
+            localMouseMoveMonitor = nil
+        }
+    }
+
     private func setupKeyMonitor() {
         localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, let panel = self.panel, panel.isVisible else {
@@ -510,19 +528,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // 6. Plain Up / Down arrows navigate list; Shift/Cmd/Option+Arrows pass through to search field! (closes В-4!)
         if cleanFlags.isEmpty && event.keyCode == UInt16(kVK_DownArrow) {
-            nav.flushPendingSearchIfNeeded()
-            let items = nav.filteredItems
-            if !items.isEmpty {
-                nav.selectedIndex = min(nav.selectedIndex + 1, items.count - 1)
-            }
+            nav.moveSelectionByArrow(delta: 1)
             return nil
         }
         if cleanFlags.isEmpty && event.keyCode == UInt16(kVK_UpArrow) {
-            nav.flushPendingSearchIfNeeded()
-            let items = nav.filteredItems
-            if !items.isEmpty {
-                nav.selectedIndex = max(nav.selectedIndex - 1, 0)
-            }
+            nav.moveSelectionByArrow(delta: -1)
             return nil
         }
 
@@ -631,16 +641,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.refreshLaunchAtLoginStatus()
 
         let caretRect = pasteService.focusedCaretScreenRect()
-        nav.prepareForOpen()
+        nav.prepareForOpen(pointerLocation: NSEvent.mouseLocation)
 
         panel.positionSmart(caretRect: caretRect)
         panel.orderFrontRegardless()
         panel.makeKey()
         installGlobalClickMonitor()
+        installLocalMouseMoveMonitor()
     }
 
     private func hidePopup() {
         removeGlobalClickMonitor()
+        removeLocalMouseMoveMonitor()
         pasteService.stopTrustPolling()
         panel?.orderOut(nil)
         nav.handleDidHide()

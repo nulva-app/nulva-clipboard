@@ -114,27 +114,48 @@ final class AppSettingsModel: ObservableObject {
 }
 
 enum ClipContentMasking {
-    static func shouldMask(hideContents: Bool, isHovered: Bool, isSelected: Bool) -> Bool {
-        hideContents && !isHovered && !isSelected
+    static let pointerMoveThresholdPt: CGFloat = 2.0
+
+    static func shouldMask(
+        hideContents: Bool,
+        isHovered: Bool,
+        pointerMoveRequired: Bool,
+        isKeyboardRevealed: Bool
+    ) -> Bool {
+        guard hideContents else { return false }
+        if isKeyboardRevealed { return false }
+        if isHovered && !pointerMoveRequired { return false }
+        return true
+    }
+
+    static func hasPointerMoved(from origin: NSPoint, to current: NSPoint, threshold: CGFloat = pointerMoveThresholdPt) -> Bool {
+        hypot(current.x - origin.x, current.y - origin.y) >= threshold
     }
 }
 
 final class PopupNavigationModel: ObservableObject {
     @Published var searchQuery: String = "" {
         didSet {
+            guard searchQuery != oldValue else { return }
             guard isPanelVisible else { return }
+            lockRevealStateForListChange()
             scheduleFilterUpdate(debounced: !searchQuery.isEmpty, resetSelection: true)
         }
     }
     @Published var selectedTab: FilterTab = .all {
         didSet {
+            guard selectedTab != oldValue else { return }
             selectedIndex = 0
             guard isPanelVisible else { return }
+            lockRevealStateForListChange()
             scheduleFilterUpdate(debounced: false, resetSelection: true)
         }
     }
     @Published var selectedIndex: Int = 0
     @Published private(set) var filteredItems: [ClipItem] = []
+    @Published private(set) var keyboardRevealedItemID: UUID? = nil
+    @Published private(set) var hoveredItemID: UUID? = nil
+    @Published private(set) var pointerMoveRequiredForHover: Bool = true
     @Published var focusTrigger: Int = 0
     @Published var scrollResetTrigger: Int = 0
     @Published var previewItem: ClipItem? = nil
@@ -149,8 +170,14 @@ final class PopupNavigationModel: ObservableObject {
     private var hasPendingFilter: Bool = false
     private var filterGeneration: Int = 0
     private var lastHideDate: Date?
+    private var pointerOriginAtLock: NSPoint?
+    private let pointerLocationProvider: () -> NSPoint
     private var storeCancellable: AnyCancellable?
     private weak var store: ClipboardStore?
+
+    init(pointerLocationProvider: @escaping () -> NSPoint = { NSEvent.mouseLocation }) {
+        self.pointerLocationProvider = pointerLocationProvider
+    }
 
     func bind(to store: ClipboardStore) {
         self.store = store
@@ -163,7 +190,7 @@ final class PopupNavigationModel: ObservableObject {
             }
     }
 
-    func prepareForOpen() {
+    func prepareForOpen(pointerLocation: NSPoint? = nil) {
         isPanelVisible = true
         previewItem = nil
         pendingPinnedDeleteItem = nil
@@ -177,6 +204,7 @@ final class PopupNavigationModel: ObservableObject {
         }
 
         selectedIndex = 0
+        lockRevealStateForListChange(pointerLocation: pointerLocation)
         computeFilteredImmediate(resetSelection: true, includeDeepBlobs: false)
         scrollResetTrigger += 1
         focusTrigger += 1
@@ -191,9 +219,64 @@ final class PopupNavigationModel: ObservableObject {
         previewItem = nil
         pendingPinnedDeleteItem = nil
         isConfirmingClearAll = false
+        keyboardRevealedItemID = nil
+        hoveredItemID = nil
+        pointerMoveRequiredForHover = true
+        pointerOriginAtLock = nil
         if !searchQuery.isEmpty {
             searchQuery = ""
         }
+    }
+
+    func lockRevealStateForListChange(pointerLocation: NSPoint? = nil) {
+        keyboardRevealedItemID = nil
+        hoveredItemID = nil
+        pointerMoveRequiredForHover = true
+        pointerOriginAtLock = pointerLocation ?? pointerLocationProvider()
+    }
+
+    func handlePointerMoved(to location: NSPoint) {
+        guard pointerMoveRequiredForHover else { return }
+        guard let origin = pointerOriginAtLock else {
+            pointerOriginAtLock = location
+            return
+        }
+        if ClipContentMasking.hasPointerMoved(from: origin, to: location) {
+            pointerMoveRequiredForHover = false
+        }
+    }
+
+    func setHoveredItem(_ itemID: UUID, isHovering: Bool, pointerLocation: NSPoint? = nil) {
+        if isHovering {
+            if let location = pointerLocation {
+                handlePointerMoved(to: location)
+            }
+            if hoveredItemID != itemID {
+                hoveredItemID = itemID
+            }
+        } else if hoveredItemID == itemID {
+            hoveredItemID = nil
+        }
+    }
+
+    func moveSelectionByArrow(delta: Int) {
+        flushPendingSearchIfNeeded()
+        guard !filteredItems.isEmpty else {
+            keyboardRevealedItemID = nil
+            return
+        }
+        let nextIndex = min(max(selectedIndex + delta, 0), filteredItems.count - 1)
+        selectedIndex = nextIndex
+        keyboardRevealedItemID = filteredItems[nextIndex].id
+    }
+
+    func isContentMasked(for itemID: UUID, hideContents: Bool) -> Bool {
+        ClipContentMasking.shouldMask(
+            hideContents: hideContents,
+            isHovered: hoveredItemID == itemID,
+            pointerMoveRequired: pointerMoveRequiredForHover,
+            isKeyboardRevealed: keyboardRevealedItemID == itemID
+        )
     }
 
     /// Synchronizes any pending debounced search RIGHT BEFORE instant Enter so typing + Enter (<100ms)
@@ -343,6 +426,7 @@ final class PopupPanel: NSPanel {
         self.isOpaque = false
         self.hasShadow = true
         self.hidesOnDeactivate = false
+        self.acceptsMouseMovedEvents = true
         self.sharingType = hideFromScreenSharing ? .none : .readOnly
         applyThemeMode(themeMode)
     }

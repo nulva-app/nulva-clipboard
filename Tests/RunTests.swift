@@ -1166,6 +1166,94 @@ struct TestRunner {
         }
     }
 
+    static func testT174_HideContentsRevealRules(testKey: SymmetricKey) {
+        let dir = URL(fileURLWithPath: "/tmp/cliphistory_t174_\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let fakeNow = Date(timeIntervalSince1970: 1_800_900_000)
+        let store = ClipboardStore(
+            customDirectory: dir,
+            overrideKey: testKey,
+            disableSystemPasteboardAccess: true,
+            nowProvider: { fakeNow }
+        )
+        store.insertText("Alpha invoice 1001", sourceAppName: "Notes", date: fakeNow.addingTimeInterval(-30), sequence: 1)
+        store.insertText("Beta contract 2002", sourceAppName: "Mail", date: fakeNow.addingTimeInterval(-20), sequence: 2)
+        store.insertText("Gamma alpha delivery 3003", sourceAppName: "Safari", date: fakeNow.addingTimeInterval(-10), sequence: 3)
+
+        var fakePointer = NSPoint(x: 200, y: 300)
+        let nav = PopupNavigationModel(pointerLocationProvider: { fakePointer })
+        nav.bind(to: store)
+
+        // Rule 1: Window opens -> ALL rows are masked with dots, INCLUDING the selected row (index 0).
+        nav.prepareForOpen(pointerLocation: fakePointer)
+        assertTrue(nav.filteredItems.count == 3, "T174 setup must have 3 items")
+        assertTrue(nav.selectedIndex == 0, "T174 selectedIndex starts at 0")
+        let row0 = nav.filteredItems[0].id
+        let row1 = nav.filteredItems[1].id
+        let row2 = nav.filteredItems[2].id
+        assertTrue(nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 1: selected row 0 MUST be masked immediately after open")
+        assertTrue(nav.isContentMasked(for: row1, hideContents: true), "T174 Rule 1: row 1 MUST be masked immediately after open")
+        assertTrue(nav.isContentMasked(for: row2, hideContents: true), "T174 Rule 1: row 2 MUST be masked immediately after open")
+        assertTrue(!nav.isContentMasked(for: row0, hideContents: false), "T174 normal mode (hideContents=false) never masks rows")
+
+        // Rule 2: Window opens under a stationary pointer -> row stays masked until pointer actually moves.
+        nav.setHoveredItem(row0, isHovering: true, pointerLocation: fakePointer)
+        assertTrue(nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 2: stationary pointer over row 0 MUST NOT reveal it")
+        fakePointer = NSPoint(x: 200.5, y: 300.5) // < 2 pt sub-threshold jitter
+        nav.handlePointerMoved(to: fakePointer)
+        assertTrue(nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 2: tiny sub-2pt jitter MUST NOT unlock hover")
+        fakePointer = NSPoint(x: 206, y: 300) // deliberate move >= 2 pt
+        nav.handlePointerMoved(to: fakePointer)
+        assertTrue(!nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 2: row 0 MUST reveal once user moves pointer onto it")
+        assertTrue(nav.isContentMasked(for: row1, hideContents: true), "T174 Rule 2: non-hovered row 1 stays masked")
+        nav.setHoveredItem(row0, isHovering: false)
+        assertTrue(nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 2: row 0 masks again when pointer leaves")
+
+        // Rule 3: User navigates with Down / Up arrow keys -> targeted row reveals, previous row masks again.
+        nav.moveSelectionByArrow(delta: 1)
+        assertTrue(nav.selectedIndex == 1, "T174 Rule 3: Down arrow moves selection to row 1")
+        assertTrue(!nav.isContentMasked(for: row1, hideContents: true), "T174 Rule 3: Down arrow MUST reveal row 1")
+        assertTrue(nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 3: row 0 stays masked after Down arrow")
+        // Same-value TextField binding re-assignment (e.g. on focus) MUST NOT wipe selection or arrow reveal!
+        nav.searchQuery = ""
+        assertTrue(nav.selectedIndex == 1 && !nav.isContentMasked(for: row1, hideContents: true), "T174 Rule 3: no-op searchQuery='' assignment must preserve arrow reveal")
+        nav.moveSelectionByArrow(delta: -1)
+        assertTrue(nav.selectedIndex == 0, "T174 Rule 3: Up arrow moves selection back to row 0")
+        assertTrue(!nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 3: Up arrow MUST reveal row 0")
+        assertTrue(nav.isContentMasked(for: row1, hideContents: true), "T174 Rule 3: row 1 masks again after leaving via Up arrow")
+
+        // Rule 4: Close and reopen window -> everything is masked again (even selected row and stationary pointer).
+        nav.handleDidHide()
+        nav.prepareForOpen(pointerLocation: fakePointer)
+        assertTrue(nav.selectedIndex == 0, "T174 Rule 4: reopen resets selectedIndex to 0")
+        assertTrue(nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 4: row 0 MUST be masked again after reopen")
+        assertTrue(nav.isContentMasked(for: row1, hideContents: true), "T174 Rule 4: row 1 MUST be masked again after reopen")
+        assertTrue(nav.isContentMasked(for: row2, hideContents: true), "T174 Rule 4: row 2 MUST be masked again after reopen")
+        nav.setHoveredItem(row0, isHovering: true, pointerLocation: fakePointer)
+        assertTrue(nav.isContentMasked(for: row0, hideContents: true), "T174 Rule 4: stationary pointer after reopen still keeps row 0 masked")
+
+        // Rule 5: Search results stay masked until hovered (after pointer move) or navigated with arrows.
+        nav.moveSelectionByArrow(delta: 1)
+        assertTrue(!nav.isContentMasked(for: row1, hideContents: true), "T174 Rule 5 precondition: row 1 revealed before search")
+        nav.searchQuery = "alpha"
+        nav.flushPendingSearchIfNeeded()
+        assertTrue(nav.filteredItems.count == 2, "T174 Rule 5: 'alpha' matches 2 items")
+        let match0 = nav.filteredItems[0].id
+        let match1 = nav.filteredItems[1].id
+        assertTrue(nav.isContentMasked(for: match0, hideContents: true), "T174 Rule 5: first search match MUST start masked")
+        assertTrue(nav.isContentMasked(for: match1, hideContents: true), "T174 Rule 5: second search match MUST start masked")
+        nav.setHoveredItem(match0, isHovering: true, pointerLocation: fakePointer)
+        assertTrue(nav.isContentMasked(for: match0, hideContents: true), "T174 Rule 5: stationary pointer over search match MUST stay masked")
+        fakePointer = NSPoint(x: 240, y: 310)
+        nav.setHoveredItem(match1, isHovering: true, pointerLocation: fakePointer)
+        assertTrue(!nav.isContentMasked(for: match1, hideContents: true), "T174 Rule 5: moving pointer onto search match reveals it")
+        nav.setHoveredItem(match1, isHovering: false)
+        assertTrue(nav.isContentMasked(for: match1, hideContents: true), "T174 Rule 5: leaving search match masks it again")
+        nav.moveSelectionByArrow(delta: 1)
+        assertTrue(!nav.isContentMasked(for: match1, hideContents: true), "T174 Rule 5: Down arrow reveals matched row in search results")
+    }
+
     static func testStage2_NeutralIdentityAndKeychainMigration() {
         // 1. Neutral public identifiers (Stage 2)
         assertTrue(
@@ -1683,14 +1771,16 @@ struct TestRunner {
         assertTrue(L10n.onboardingBetaBadge == "Open Beta" && !L10n.onboardingStep1Button.isEmpty && !L10n.onboardingStep2Button.isEmpty, "EN onboarding strings must be populated")
         assertTrue(L10n.hideOnScreenShare == "Ask macOS to hide this window (may not work)", "EN screen-sharing label must be honest")
         assertTrue(L10n.hideContents == "Hide contents", "EN hideContents label must match")
+        assertTrue(L10n.hiddenContentVoiceOverLabel == "Hidden content", "EN hiddenContentVoiceOverLabel must match")
         AppLanguage.overrideCode = "ru"
         assertTrue(AppLanguage.isRussian, "AppLanguage.overrideCode='ru' must switch to Russian")
         assertTrue(L10n.onboardingBetaBadge == "Открытая бета" && !L10n.onboardingStep1Button.isEmpty && !L10n.onboardingStep2Button.isEmpty, "RU onboarding strings must be populated")
         assertTrue(L10n.hideOnScreenShare == "Просить macOS скрывать окно (может не сработать)", "RU screen-sharing label must be honest")
         assertTrue(L10n.hideContents == "Скрыть тексты", "RU hideContents label must match")
+        assertTrue(L10n.hiddenContentVoiceOverLabel == "Содержимое скрыто", "RU hiddenContentVoiceOverLabel must match")
         AppLanguage.overrideCode = prevLangOverride
 
-        // Hide contents setting persistence & masking truth table
+        // Hide contents setting persistence & T174 reveal rules (rules 1-5)
         let hideSuiteName = "com.getnulva.clipboard.test.hideContents.\(UUID().uuidString)"
         let hideDefaults = UserDefaults(suiteName: hideSuiteName)!
         defer { hideDefaults.removePersistentDomain(forName: hideSuiteName) }
@@ -1703,11 +1793,13 @@ struct TestRunner {
         let settings3 = AppSettingsModel(defaults: hideDefaults)
         assertTrue(settings3.hideContents == false, "hideContents=false must persist across app restarts")
 
-        assertTrue(!ClipContentMasking.shouldMask(hideContents: false, isHovered: false, isSelected: false), "Masking OFF never hides rows")
-        assertTrue(ClipContentMasking.shouldMask(hideContents: true, isHovered: false, isSelected: false), "Masking ON hides unselected unhovered rows")
-        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: true, isSelected: false), "Hovered row reveals when Hide contents is ON")
-        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: false, isSelected: true), "Selected row reveals when Hide contents is ON")
-        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: true, isSelected: true), "Hovered+selected row reveals when Hide contents is ON")
+        assertTrue(!ClipContentMasking.shouldMask(hideContents: false, isHovered: false, pointerMoveRequired: true, isKeyboardRevealed: false), "Masking OFF never hides rows")
+        assertTrue(ClipContentMasking.shouldMask(hideContents: true, isHovered: false, pointerMoveRequired: true, isKeyboardRevealed: false), "Masking ON hides unrevealed rows")
+        assertTrue(ClipContentMasking.shouldMask(hideContents: true, isHovered: true, pointerMoveRequired: true, isKeyboardRevealed: false), "Stationary pointer on open MUST NOT reveal hovered row")
+        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: true, pointerMoveRequired: false, isKeyboardRevealed: false), "Hovered row reveals once pointer has moved")
+        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: false, pointerMoveRequired: true, isKeyboardRevealed: true), "Keyboard arrow navigation reveals targeted row")
+
+        testT174_HideContentsRevealRules(testKey: testKey)
 
         // Dedicated Stage 1 regression suites (NV-1, NV-2, NV-3, NV-4, NV-6, NV-7)
         let nv1ClearMs = testNV1_ClearUnpinnedAndGiantTextNoFreeze(testKey: testKey)

@@ -5,6 +5,7 @@ import SwiftUI
 
 final class AppSettingsModel: ObservableObject {
     private static let hideScreenShareKey = "hideFromScreenSharing"
+    static let hideContentsKey = "hideContents"
     private static let themeModeKey = "appThemeMode"
     static let autoCleanTrackingURLsKey = "autoCleanTrackingURLs"
 
@@ -14,6 +15,12 @@ final class AppSettingsModel: ObservableObject {
         didSet {
             defaults.set(hideFromScreenSharing, forKey: Self.hideScreenShareKey)
             onScreenSharingSettingChanged?(hideFromScreenSharing)
+        }
+    }
+
+    @Published var hideContents: Bool {
+        didSet {
+            defaults.set(hideContents, forKey: Self.hideContentsKey)
         }
     }
 
@@ -53,6 +60,12 @@ final class AppSettingsModel: ObservableObject {
             self.hideFromScreenSharing = true
         } else {
             self.hideFromScreenSharing = defaults.bool(forKey: Self.hideScreenShareKey)
+        }
+
+        if defaults.object(forKey: Self.hideContentsKey) == nil {
+            self.hideContents = false
+        } else {
+            self.hideContents = defaults.bool(forKey: Self.hideContentsKey)
         }
 
         if let rawTheme = defaults.string(forKey: Self.themeModeKey),
@@ -97,6 +110,12 @@ final class AppSettingsModel: ObservableObject {
                     : "Move the app into Applications to enable Launch at Login."
             }
         }
+    }
+}
+
+enum ClipContentMasking {
+    static func shouldMask(hideContents: Bool, isHovered: Bool, isSelected: Bool) -> Bool {
+        hideContents && !isHovered && !isSelected
     }
 }
 

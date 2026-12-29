@@ -69,7 +69,8 @@ enum L10n {
     static var themeDark: String { t("Тёмная (графит)", "Dark") }
 
     static var launchAtLogin: String { t("Запускать при включении Мака", "Launch at login") }
-    static var hideOnScreenShare: String { t("Скрывать при демонстрации экрана (Zoom / Meet)", "Hide during screen sharing (Zoom / Meet)") }
+    static var hideOnScreenShare: String { t("Просить macOS скрывать окно (может не сработать)", "Ask macOS to hide this window (may not work)") }
+    static var hideContents: String { t("Скрыть тексты", "Hide contents") }
     static var allowUniversalClipboard: String { t("Запоминать буфер с iPhone (Universal Clipboard)", "Capture iPhone Universal Clipboard") }
     static var autoCleanTrackingURLs: String { t("Очищать ссылки от меток слежения (utm, fbclid…)", "Auto-clean tracking parameters from URLs") }
     static var pause15Min: String { t("Приостановить запись на 15 минут", "Pause capture for 15 minutes") }

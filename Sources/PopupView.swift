@@ -227,6 +227,7 @@ struct PopupView: View {
                                     indexBadge: index < 9 ? "⌘\(index + 1)" : nil,
                                     queuePosition: pasteQueue.position(of: item.id),
                                     isSelected: index == nav.selectedIndex,
+                                    isContentHidden: settings.hideContents,
                                     isConfirmingPinnedDelete: nav.pendingPinnedDeleteItem?.id == item.id,
                                     onSelect: { plainOnly in
                                         nav.pendingPinnedDeleteItem = nil
@@ -347,17 +348,26 @@ struct PopupView: View {
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(p.badgeBg, in: Capsule())
-
-                    if settings.hideFromScreenSharing {
-                        Image(systemName: "eye.slash")
-                            .font(.system(size: 11))
-                            .foregroundStyle(p.secondaryText)
-                            .help(L10n.hideOnScreenShare)
-                    }
                 }
                 .allowsHitTesting(false)
             }
             .frame(height: 28)
+
+            Button {
+                settings.hideContents.toggle()
+            } label: {
+                Image(systemName: settings.hideContents ? "eye.slash.fill" : "eye")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(settings.hideContents ? Color.white : p.primaryText)
+                    .frame(width: 28, height: 28)
+                    .background(
+                        (settings.hideContents ? p.primaryBtnBg : p.controlBg),
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    )
+            }
+            .buttonStyle(.plain)
+            .help(L10n.hideContents)
+            .accessibilityLabel(L10n.hideContents)
 
             Button {
                 pasteQueue.toggleRecording()
@@ -506,6 +516,16 @@ struct PopupView: View {
                     Label(L10n.hideOnScreenShare, systemImage: "checkmark")
                 } else {
                     Text(L10n.hideOnScreenShare)
+                }
+            }
+
+            Button {
+                settings.hideContents.toggle()
+            } label: {
+                if settings.hideContents {
+                    Label(L10n.hideContents, systemImage: "checkmark")
+                } else {
+                    Text(L10n.hideContents)
                 }
             }
 
@@ -1017,6 +1037,7 @@ struct ClipCardView: View {
     let indexBadge: String?
     let queuePosition: Int?
     let isSelected: Bool
+    let isContentHidden: Bool
     let isConfirmingPinnedDelete: Bool
 
     let onSelect: (Bool) -> Void
@@ -1037,15 +1058,24 @@ struct ClipCardView: View {
     @State private var thumbnail: NSImage? = nil
     @State private var isPrimaryFileMissing: Bool = false
 
+    private var shouldMaskContent: Bool {
+        ClipContentMasking.shouldMask(
+            hideContents: isContentHidden,
+            isHovered: isHovered,
+            isSelected: isSelected
+        )
+    }
+
     var body: some View {
         let p = palette
+        let useRTL = item.isRTL && !shouldMaskContent
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: item.isRTL ? .trailing : .leading, spacing: 6) {
+                VStack(alignment: useRTL ? .trailing : .leading, spacing: 6) {
                     contentPreview(p: p)
                     metadataRow(p: p)
                 }
-                .frame(maxWidth: .infinity, alignment: item.isRTL ? .trailing : .leading)
+                .frame(maxWidth: .infinity, alignment: useRTL ? .trailing : .leading)
 
                 actionColumn(p: p)
             }
@@ -1320,46 +1350,95 @@ struct ClipCardView: View {
 
     @ViewBuilder
     private func contentPreview(p: ClipPalette) -> some View {
+        if shouldMaskContent {
+            maskedContentPreview(p: p)
+        } else {
+            switch item.kind {
+            case .text:
+                // CRITICAL RTL FIX (closes 🟡 НВ-9!):
+                // Use .leading inside .rightToLeft (NEVER .trailing + .rightToLeft, which double-flips lines 2 & 3 left!)
+                Text(item.previewText)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(item.isLink ? p.linkText : p.primaryText)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.layoutDirection, item.isRTL ? .rightToLeft : .leftToRight)
+                    .fixedSize(horizontal: false, vertical: true)
+
+            case .image:
+                ZStack {
+                    CheckerboardBackdrop()
+                        .frame(maxWidth: 260, minHeight: 54, maxHeight: 112)
+                    if let thumbnail {
+                        Image(nsImage: thumbnail)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 260, maxHeight: 112)
+                    } else {
+                        HStack(spacing: 6) {
+                            Image(systemName: "photo")
+                            Text(item.previewText)
+                        }
+                        .font(.system(size: 12))
+                        .foregroundStyle(p.secondaryText)
+                        .padding(.horizontal, 10)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .strokeBorder(p.cardBorder, lineWidth: 1)
+                )
+
+            case .files:
+                filesPreview(p: p)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func maskedContentPreview(p: ClipPalette) -> some View {
         switch item.kind {
         case .text:
-            // CRITICAL RTL FIX (closes 🟡 НВ-9!):
-            // Use .leading inside .rightToLeft (NEVER .trailing + .rightToLeft, which double-flips lines 2 & 3 left!)
-            Text(item.previewText)
-                .font(.system(size: 12.5))
-                .foregroundStyle(item.isLink ? p.linkText : p.primaryText)
-                .lineLimit(3)
-                .multilineTextAlignment(.leading)
+            Text("•••••• •••••• ••••••")
+                .font(.system(size: 13, weight: .semibold))
+                .tracking(1.5)
+                .foregroundStyle(p.secondaryText)
+                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .environment(\.layoutDirection, item.isRTL ? .rightToLeft : .leftToRight)
-                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 2)
 
         case .image:
-            ZStack {
-                CheckerboardBackdrop()
-                    .frame(maxWidth: 260, minHeight: 54, maxHeight: 112)
-                if let thumbnail {
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 260, maxHeight: 112)
-                } else {
-                    HStack(spacing: 6) {
-                        Image(systemName: "photo")
-                        Text(item.previewText)
-                    }
+            HStack(spacing: 8) {
+                Image(systemName: "photo")
                     .font(.system(size: 12))
                     .foregroundStyle(p.secondaryText)
-                    .padding(.horizontal, 10)
-                }
+                Text("•••••• ••••••")
+                    .font(.system(size: 13, weight: .semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(p.secondaryText)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .frame(maxWidth: 260, minHeight: 46, maxHeight: 46)
+            .background(p.controlBg, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .strokeBorder(p.cardBorder, lineWidth: 1)
             )
 
         case .files:
-            filesPreview(p: p)
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "doc.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(p.secondaryText)
+                    .frame(width: 28, height: 28)
+
+                Text("•••••• ••••••")
+                    .font(.system(size: 13, weight: .semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(p.secondaryText)
+                    .lineLimit(1)
+            }
         }
     }
 

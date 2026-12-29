@@ -1681,10 +1681,33 @@ struct TestRunner {
         AppLanguage.overrideCode = "en"
         assertTrue(!AppLanguage.isRussian, "AppLanguage.overrideCode='en' must switch to English")
         assertTrue(L10n.onboardingBetaBadge == "Open Beta" && !L10n.onboardingStep1Button.isEmpty && !L10n.onboardingStep2Button.isEmpty, "EN onboarding strings must be populated")
+        assertTrue(L10n.hideOnScreenShare == "Ask macOS to hide this window (may not work)", "EN screen-sharing label must be honest")
+        assertTrue(L10n.hideContents == "Hide contents", "EN hideContents label must match")
         AppLanguage.overrideCode = "ru"
         assertTrue(AppLanguage.isRussian, "AppLanguage.overrideCode='ru' must switch to Russian")
         assertTrue(L10n.onboardingBetaBadge == "Открытая бета" && !L10n.onboardingStep1Button.isEmpty && !L10n.onboardingStep2Button.isEmpty, "RU onboarding strings must be populated")
+        assertTrue(L10n.hideOnScreenShare == "Просить macOS скрывать окно (может не сработать)", "RU screen-sharing label must be honest")
+        assertTrue(L10n.hideContents == "Скрыть тексты", "RU hideContents label must match")
         AppLanguage.overrideCode = prevLangOverride
+
+        // Hide contents setting persistence & masking truth table
+        let hideSuiteName = "com.getnulva.clipboard.test.hideContents.\(UUID().uuidString)"
+        let hideDefaults = UserDefaults(suiteName: hideSuiteName)!
+        defer { hideDefaults.removePersistentDomain(forName: hideSuiteName) }
+        let settings1 = AppSettingsModel(defaults: hideDefaults)
+        assertTrue(settings1.hideContents == false, "hideContents must default to false")
+        settings1.hideContents = true
+        let settings2 = AppSettingsModel(defaults: hideDefaults)
+        assertTrue(settings2.hideContents == true, "hideContents=true must persist across app restarts")
+        settings2.hideContents = false
+        let settings3 = AppSettingsModel(defaults: hideDefaults)
+        assertTrue(settings3.hideContents == false, "hideContents=false must persist across app restarts")
+
+        assertTrue(!ClipContentMasking.shouldMask(hideContents: false, isHovered: false, isSelected: false), "Masking OFF never hides rows")
+        assertTrue(ClipContentMasking.shouldMask(hideContents: true, isHovered: false, isSelected: false), "Masking ON hides unselected unhovered rows")
+        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: true, isSelected: false), "Hovered row reveals when Hide contents is ON")
+        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: false, isSelected: true), "Selected row reveals when Hide contents is ON")
+        assertTrue(!ClipContentMasking.shouldMask(hideContents: true, isHovered: true, isSelected: true), "Hovered+selected row reveals when Hide contents is ON")
 
         // Dedicated Stage 1 regression suites (NV-1, NV-2, NV-3, NV-4, NV-6, NV-7)
         let nv1ClearMs = testNV1_ClearUnpinnedAndGiantTextNoFreeze(testKey: testKey)

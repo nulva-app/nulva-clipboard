@@ -25,7 +25,7 @@ macOS Tahoe 26 added basic clipboard history inside Spotlight (`⌘Space → ⌘
 | Password manager exclusions | 13 password managers + standard concealed types + 1.5s grace window | Basic / not documented separately |
 | Sensitive text filter | Payment cards, private key blocks, API tokens, `.env` secrets | Not documented / varies |
 | One-time 2FA code auto-clear | Automatic deletion after 60 seconds | Not documented / varies |
-| Hide during screen sharing | On by default (`NSWindow.SharingType.none` for Zoom/Meet) | Not documented / varies |
+| Screen sharing | The window can be visible in Zoom, Google Meet, and screen recordings: close it before you share | Not documented / varies |
 | Plain-text paste (`⇧↵`) | Yes, plus terminal pastejacking newline guard | Basic |
 | Sequential Paste Queue (`FIFO` / `LIFO`) | Yes (`⌃⌥C` record, `⌃⌥V` paste next, zero extra permissions) | Not documented separately |
 | Tracking URL sanitizer | Optional (`utm_*`, `fbclid`, `gclid`, YouTube/Spotify `si`) + 1-click restore | Not documented separately |
@@ -94,7 +94,7 @@ Full technical details live in [PRIVACY.md](PRIVACY.md). Highlights:
 - **Automatic secret detection:** Skips Luhn-validated payment cards (Visa, Mastercard, Amex, Mir, Discover, UnionPay, Maestro, JCB, Diners, Uzcard, Humo — including non-breaking spaces), PEM/OpenSSH/PGP private key blocks, API keys (`sk-ant-`, `sk-proj-`, `ghp_`, `github_pat_`, `AKIA...`, Slack/GitLab/Google/Telegram bot tokens), and `.env` secret assignments (while ignoring `$VAR` placeholders).
 - **2FA / OTP auto-expiry:** 4–8 digit verification codes (excluding ordinary calendar years `1900–2099`) are automatically deleted after **60 seconds** and purged from backup metadata as well.
 - **Terminal pastejacking protection:** Strips trailing newlines and normalizes raw carriage returns (`\r`) when pasting into Terminal, iTerm2, Warp, Kitty, Alacritty, Ghostty, Hyper, or Tabby.
-- **Screen-sharing cloak:** Hidden from Zoom, Google Meet, and screen recordings by default (toggleable in `⚙`).
+- **Screen sharing:** The app asks macOS to leave its window out of screen captures (`NSWindow.SharingType.none`), but current macOS versions can ignore this. Close the window before you share your screen in Zoom or Google Meet or record it.
 - **Pause capture:** Pause recording for 15 minutes from `⚙` or the menu bar right-click menu.
 
 ---

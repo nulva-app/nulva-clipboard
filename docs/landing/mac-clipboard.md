@@ -31,7 +31,7 @@ Nulva Clipboard sits quietly in your macOS menu bar and brings a fast, keyboard-
 - **9 One-Click Text Transformations:** Transform copied text (Latin and Cyrillic) into `UPPERCASE`, `lowercase`, `Title Case`, `camelCase`, `snake_case`, `kebab-case`, **Unwrap PDF Line Breaks** (joins broken lines and hyphenated words while keeping paragraphs and lists), **Markdown List**, or **Markdown Quote**.
 - **On-Device Image OCR (Apple Vision):** Extract text locally from any copied image or `⌃⇧⌘4` screenshot in one click — powered by `VNRecognizeTextRequest` with zero Screen Recording permission.
 - **Quick Look Preview (`Space` / `⌘Y`):** Inspect long texts and high-resolution 8K images smoothly without UI stalls.
-- **Screen-Sharing Cloak & Terminal Safety:** Hidden from Zoom, Google Meet, and screen recordings by default (`NSWindow.SharingType.none`), plus automatic newline/CR sanitization when pasting into Terminal, iTerm2, Warp, Ghostty, Kitty, or Alacritty to prevent accidental command execution.
+- **Terminal Safety:** Automatic newline/CR sanitization when pasting into Terminal, iTerm2, Warp, Ghostty, Kitty, or Alacritty to prevent accidental command execution.
 
 ---
 

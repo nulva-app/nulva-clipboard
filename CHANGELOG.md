@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.9.1 beta] - RELEASE_DATE
+
+### Added
+- **Hide contents:** the eye button in the header (also in the settings menu) replaces the text, links, pictures and file names of every row with dots. All rows are closed when the window opens, after a search and after a change of tab. A row opens only while you point at it with a moved pointer, or after you reach it with the arrow keys. Off by default.
+- VoiceOver says “Hidden content” for a closed row instead of reading the dots.
+
+### Changed
+- The setting for screen sharing now says what it does: “Ask macOS to hide this window (may not work)”. Current macOS versions can still show the window in Zoom, Google Meet and screen recordings.
+
 ## [0.9.0 beta] - 2026-12-12
 
 First public Open Beta release from Plainkit Studio (prebuilt Apple silicon `arm64` DMG is ad-hoc signed with Hardened Runtime; `scripts/build.sh` also supports a persistent local self-signed certificate; Apple Developer ID notarization is reserved for final `1.0.0`).
